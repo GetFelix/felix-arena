@@ -72,7 +72,7 @@ match can continue after its broker
   earlier. The victim's page reads that range of the log and plays the last two
   seconds of it, with slow motion before the killing shot, then the explosion
   and who destroyed whom, while the live match carries on underneath. Every kill in the feed can be replayed, from this match or an
-  earlier one, until retention trims it.
+  earlier one, for as long as the log is kept.
 - **Lost ticks are read back.** A client whose delivery queue overflowed sees a
   jump in the log, reads the missing ticks from it and folds them in order, so
   no kill or score is missing. `play.html?...&lose=7` throws away every seventh
@@ -160,7 +160,10 @@ Each release also publishes four container images to GitHub's registry, for
 | `ghcr.io/getfelix/felix-arena-seed` | The job that creates the arenas and the tokens the broker and the sim use. |
 | `ghcr.io/getfelix/felix-arena-idp` | The stand-in identity provider, for trying the game. Never expose it. |
 
-Releases from 0.2.0 on use Felix 0.7.0 and need a Felix 0.7 broker and control plane.
+Release 0.2.0 uses Felix 0.7.0 and needs a Felix 0.7 broker and control plane.
+Releases after it use Felix 0.8 and need a 0.8 broker and control plane, started
+on empty data.
+
 Tags are the release version without its `v` (`0.2.0`) and `latest`. The release
 notes list each image's digest and the command that checks its signature:
 
@@ -405,7 +408,7 @@ Three processes sit around Felix: the browser client, a stateless
 gateway that bridges WebSocket to Felix's QUIC protocol, and a Rust simulation
 that is the single authority for each arena, stepping it at 30 Hz. The client
 and the simulation are this project's own. The gateway is
-[felix-gateway](https://github.com/GetFelix/felix-gateway) 0.8.0, whose
+[felix-gateway](https://github.com/GetFelix/felix-gateway) 0.11.1, whose
 `binary_events` feature carries the game's ticks as binary frames, whose
 `state` feature reads the keyframe pointer, and whose `read` feature returns a
 fixed range of the log for the kill cam beside the live subscription. The plan is to ship it in this project's own image, which

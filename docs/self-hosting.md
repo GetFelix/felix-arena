@@ -56,7 +56,6 @@ flowchart LR
   gateway -- "inputs and ticks" --> broker["Felix broker"]
   sim -- "commits ticks" --> broker
   broker -- "streams and tokens" --> controlplane["Felix control plane"]
-  controlplane --- postgres[("Postgres")]
 ```
 
 | Service | What it does |
@@ -64,7 +63,7 @@ flowchart LR
 | `sim` | Runs each arena at 30 ticks a second and commits every tick to Felix. It is the only writer of ticks. |
 | `broker` | Felix itself. Keeps every tick on disk and delivers them to the gateway. |
 | `gateway` | Lets a browser use Felix over a WebSocket, and serves the game's page. A signed-in browser can read ticks and send its own inputs, and nothing else. |
-| `controlplane`, `postgres` | Felix's record of the arenas and who may play. Postgres keeps it across restarts. |
+| `controlplane` | Felix's record of the arenas and who may play, kept across restarts. |
 | `idp` | A stand-in sign-in page. It lets anyone in who picks a name. |
 | `seed` | Runs once at start to create the arenas and the tokens the broker and the sim use. |
 | `tls` | Runs once to make the broker's certificate, so it stays the same across restarts. |
@@ -91,7 +90,7 @@ curl -fsSL https://raw.githubusercontent.com/GetFelix/felix-arena/main/deploy/.e
 | `SIM_WARMUP_SECONDS`, `SIM_RESULTS_SECONDS` | `10`, `15` | The pause before a match and after it. |
 | `ARENA_BIND` | `127.0.0.1` | The host address the two ports listen on. |
 | `ARENA_IDP_URL` | `http://127.0.0.1:9400` | The address a browser reaches the sign-in page at. |
-| `POSTGRES_PASSWORD`, `ARENA_BOOTSTRAP_TOKEN` | `felix`, `arena-bootstrap` | Secrets that never leave the stack's own network. Change them if others share the machine. Set them before the first `up`. |
+| `ARENA_RAFT_PEER_TOKEN`, `ARENA_BOOTSTRAP_TOKEN` | `arena-dev-raft-peer-token-change-me`, `arena-bootstrap` | Secrets that never leave the stack's own network. The defaults are for development, so change them if others share the machine. The peer token needs at least 32 characters. Set them before the first `up`. |
 | `FELIX_VERSION` | the release this one was built for | The release of Felix's own images. |
 
 The names in `ARENA_PLAYERS` and `ARENA_WATCHERS` are the names you pick at sign-in.
@@ -129,10 +128,16 @@ to people you do not trust. It is a stand-in for a real identity provider, which
 The sim prints a line every five seconds for each arena. A healthy one shows
 `hz=30` and a `p99_ms` of a few milliseconds.
 
-Every tick is on disk for seven days, which is how a kill cam and the replays
-panel play earlier moments back. The data lives in Docker volumes: `broker` for
-the ticks, `postgres` for the arenas and who may play, and `state` and `tls` for the
-tokens and the certificate.
+Every tick is on disk, which is how a kill cam and the replays panel play
+earlier moments back. The tick streams are set to keep seven days, but Felix 0.8
+never trims a stream that holds atomic commits, and the sim writes its ticks with
+them ([felix#4157](https://github.com/GetFelix/felix/issues/4157)). So ticks stay
+until you wipe the stack, and the disk they use keeps growing, by roughly 1 GB a
+day for each full arena.
+
+The data lives in Docker volumes: `broker` for the ticks, `controlplane` for the
+arenas and who may play, and `state` and `tls` for the tokens and the
+certificate.
 
 ### Update
 
@@ -143,6 +148,25 @@ docker compose up --detach
 
 With `ARENA_VERSION` set, change it first. The arenas, who may play and the
 recorded ticks stay.
+
+#### From release 0.2.0 to the release on Felix 0.8
+
+This applies only to the arena release that moves to Felix 0.8. Release 0.2.0 runs
+Felix 0.7 with the control plane on Postgres, and Felix 0.8 cannot read its data.
+Wipe the stack before you start the new one. With your old `compose.yml` still in
+place, run:
+
+```bash
+docker compose down --volumes --remove-orphans
+```
+
+Then download `compose.yml` again and run `docker compose up --detach`. If you
+had already downloaded the new file, the same command removes the old Postgres
+container, and `docker volume rm felix-arena_postgres` removes its volume.
+
+You lose everything the stack kept: every recorded match, so no kill cam or replay
+of them, the control plane's record of arenas and players, the tokens and the
+certificate. `up` creates the arenas and players again from your settings.
 
 ### Renew the tokens
 
@@ -284,11 +308,6 @@ sets `&idp=` and `&gateway=`.
 
 **`seed` exits with an error.** Run `docker compose logs seed controlplane` to
 see why. `docker compose up --detach` runs it again.
-
-**Postgres logs `duplicate key value violates unique constraint`.** Every start
-runs `seed` again, and it asks the control plane to create the namespace and
-the streams that are already there. The control plane answers that it exists
-and carries on, so the lines are noise and nothing needs fixing.
 
 **The sim keeps restarting.** Run `docker compose logs sim`. A refused token
 (see [Renew the tokens](#renew-the-tokens)) or a broker that is not up is the usual cause.

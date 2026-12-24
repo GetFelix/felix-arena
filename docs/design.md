@@ -271,7 +271,7 @@ and never per match. That sidesteps the lack of an all-or-nothing create
 
 | What | Felix primitive | Name | Durability |
 |---|---|---|---|
-| Ticks: the match | Durable stream, 1 shard, `Quorum`, 3 replicas | `arena.ticks.<arena>` | Log-backed, until broker-wide retention trims it |
+| Ticks: the match | Durable stream, 1 shard, `Quorum`, 3 replicas | `arena.ticks.<arena>` | Log-backed; not trimmed on Felix 0.8 while it holds commits |
 | Latest keyframe | Stream state key on the tick stream | `keyframe` | Written atomically with the keyframe tick |
 | Match start offsets | Stream state keys on the tick stream | `match/<n>` | Written atomically with the match's first tick |
 | Player inputs | Ephemeral stream | `arena.input.<arena>` | None, at most once by design |
@@ -630,16 +630,16 @@ range reads for killed events (`killsOf` in `web/src/replay.ts`), about 3 MB
 for a 5-minute match. Where retention has taken the match's start, the scan
 starts at the oldest record left, which the refusal names.
 
-Felix keeps durable logs until a broker-wide limit trims them, and per-stream
-retention is not applied yet
-([felix#964](https://github.com/GetFelix/felix/issues/964)). A replay whose
+On Felix 0.8, retention never trims a stream that holds atomic commits, so a
+tick log keeps growing
+([felix#4157](https://github.com/GetFelix/felix/issues/4157)). A replay whose
 offset has been trimmed is refused as `CursorTooOld`, which the gateway answers
 as `trimmed`, and the client says "Replay no longer available". CI's `kill
 feed` job runs a broker that keeps about three minutes of each log
 (`dev/retention.yml`): a spectator replays the last match's final kill from the
 panel, a fresh page finds that match's kills through `match/<n>` and replays
 one, and once retention has passed the match's first kill, replaying it shows
-the message.
+the message. The trim never happens on 0.8, so the job fails there.
 
 **Cost.** One kill cam is two or three range reads and about 40 KB of the
 log. A match with 8 players averages about one kill every 6 seconds, so the

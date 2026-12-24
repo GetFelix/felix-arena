@@ -5,7 +5,7 @@
 # Build from the repository root after `npm run build` in web/:
 #   docker build -f docker/gateway.Dockerfile .
 
-FROM ghcr.io/getfelix/felix-gateway:0.8.0
+FROM ghcr.io/getfelix/felix-gateway:0.11.1
 COPY dev/scope.toml /etc/felix-gateway/scope.toml
 COPY web/dist /srv/arena
 ENV GATEWAY_WEB_DIR=/srv/arena
