@@ -30,28 +30,20 @@ services:
       timeout: 2s
       retries: 15
 
-  # The control plane's metadata, so the arenas and who may play survive a
-  # restart.
-  postgres:
-    <<: *restart
-    image: docker.io/library/postgres:16-alpine
-    environment:
-      POSTGRES_USER: felix
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-felix}
-      POSTGRES_DB: felix
-    volumes:
-      - postgres:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U felix -d felix"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
+  # Felix's control plane. It keeps its metadata in a one-member Raft group on
+  # a volume, so the arenas and who may play survive a restart.
   controlplane:
     <<: *restart
     image: ghcr.io/getfelix/felix-controlplane:${FELIX_VERSION:-0.8.0}
     environment:
-      FELIX_CONTROLPLANE_POSTGRES_URL: postgres://felix:${POSTGRES_PASSWORD:-felix}@postgres:5432/felix
+      FELIX_RAFT_NODE_ID: "1"
+      FELIX_RAFT_PEERS: 1=controlplane:8444
+      FELIX_RAFT_BIND_ADDR: 0.0.0.0:8444
+      FELIX_RAFT_DATA_DIR: /var/lib/felix/raft
+      FELIX_RAFT_CLUSTER_ID: felix-arena
+      FELIX_RAFT_PEER_TOKEN: ${ARENA_RAFT_PEER_TOKEN:-arena-raft-peer}
+      # Read only when the data directory is empty; a restart rejoins.
+      FELIX_RAFT_INITIAL_CLUSTER_STATE: new
       # The seed job creates the tenant through this. It is not published, so
       # only this stack can reach it.
       FELIX_BOOTSTRAP_ENABLED: "true"
@@ -63,6 +55,8 @@ services:
       # 30 days; the guide renews them with `docker compose run seed`.
       FELIX_EXCHANGE_TOKEN_TTL_SECONDS: "2592000"
       RUST_LOG: info
+    volumes:
+      - controlplane:/var/lib/felix
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ready >/dev/null 2>&1 || exit 1"]
       interval: 10s
@@ -71,8 +65,6 @@ services:
       retries: 6
     depends_on:
       idp:
-        condition: service_healthy
-      postgres:
         condition: service_healthy
 
   # Runs once per `up`: creates the arenas and who may play, and writes the
@@ -184,4 +176,4 @@ volumes:
   state:
   tls:
   broker:
-  postgres:
+  controlplane:
