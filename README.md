@@ -160,7 +160,10 @@ Each release also publishes four container images to GitHub's registry, for
 | `ghcr.io/getfelix/felix-arena-seed` | The job that creates the arenas and the tokens the broker and the sim use. |
 | `ghcr.io/getfelix/felix-arena-idp` | The stand-in identity provider, for trying the game. Never expose it. |
 
-Releases from 0.2.0 on use Felix 0.7.0 and need a Felix 0.7 broker and control plane.
+Release 0.2.0 uses Felix 0.7.0 and needs a Felix 0.7 broker and control plane.
+Releases after it use Felix 0.8 and need a 0.8 broker and control plane, started
+on empty data.
+
 Tags are the release version without its `v` (`0.2.0`) and `latest`. The release
 notes list each image's digest and the command that checks its signature:
 
