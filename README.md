@@ -199,7 +199,7 @@ chart. The `helm chart` CI job installs both on kind and plays in a browser.
 
 ## Development stack
 
-`dev/up.sh` starts Felix 0.8.0 (a control plane and one broker), a stand-in identity
+`dev/up.sh` starts Felix 0.8.1 (a control plane and one broker), a stand-in identity
 provider, felix-gateway on `ws://127.0.0.1:8787` and the sim, with two arenas,
 `alpha` and `bravo`, from Docker or Podman (`CONTAINER_ENGINE` picks one). The
 broker batches deliveries with a short delay and keeps the default `drop_new`
@@ -408,7 +408,7 @@ Three processes sit around Felix: the browser client, a stateless
 gateway that bridges WebSocket to Felix's QUIC protocol, and a Rust simulation
 that is the single authority for each arena, stepping it at 30 Hz. The client
 and the simulation are this project's own. The gateway is
-[felix-gateway](https://github.com/GetFelix/felix-gateway) 0.11.0, whose
+[felix-gateway](https://github.com/GetFelix/felix-gateway) 0.11.1, whose
 `binary_events` feature carries the game's ticks as binary frames, whose
 `state` feature reads the keyframe pointer, and whose `read` feature returns a
 fixed range of the log for the kill cam beside the live subscription. The plan is to ship it in this project's own image, which
