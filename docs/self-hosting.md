@@ -90,7 +90,7 @@ curl -fsSL https://raw.githubusercontent.com/GetFelix/felix-arena/main/deploy/.e
 | `SIM_WARMUP_SECONDS`, `SIM_RESULTS_SECONDS` | `10`, `15` | The pause before a match and after it. |
 | `ARENA_BIND` | `127.0.0.1` | The host address the two ports listen on. |
 | `ARENA_IDP_URL` | `http://127.0.0.1:9400` | The address a browser reaches the sign-in page at. |
-| `ARENA_RAFT_PEER_TOKEN`, `ARENA_BOOTSTRAP_TOKEN` | `arena-raft-peer`, `arena-bootstrap` | Secrets that never leave the stack's own network. Change them if others share the machine. Set them before the first `up`. |
+| `ARENA_RAFT_PEER_TOKEN`, `ARENA_BOOTSTRAP_TOKEN` | `arena-dev-raft-peer-token-change-me`, `arena-bootstrap` | Secrets that never leave the stack's own network. The defaults are for development, so change them if others share the machine. The peer token needs at least 32 characters. Set them before the first `up`. |
 | `FELIX_VERSION` | the release this one was built for | The release of Felix's own images. |
 
 The names in `ARENA_PLAYERS` and `ARENA_WATCHERS` are the names you pick at sign-in.
@@ -128,10 +128,16 @@ to people you do not trust. It is a stand-in for a real identity provider, which
 The sim prints a line every five seconds for each arena. A healthy one shows
 `hz=30` and a `p99_ms` of a few milliseconds.
 
-Every tick is on disk for seven days, which is how a kill cam and the replays
-panel play earlier moments back. The data lives in Docker volumes: `broker` for
-the ticks, `controlplane` for the arenas and who may play, and `state` and `tls` for the
-tokens and the certificate.
+Every tick is on disk, which is how a kill cam and the replays panel play
+earlier moments back. The tick streams are set to keep seven days, but Felix 0.8
+never trims a stream that holds atomic commits, and the sim writes its ticks with
+them ([felix#4157](https://github.com/GetFelix/felix/issues/4157)). So ticks stay
+until you wipe the stack, and the disk they use keeps growing, by roughly 1 GB a
+day for each full arena.
+
+The data lives in Docker volumes: `broker` for the ticks, `controlplane` for the
+arenas and who may play, and `state` and `tls` for the tokens and the
+certificate.
 
 ### Update
 
@@ -143,10 +149,24 @@ docker compose up --detach
 With `ARENA_VERSION` set, change it first. The arenas, who may play and the
 recorded ticks stay.
 
-A stack started from release 0.2.0 runs Felix 0.7, and Felix 0.8 cannot read its
-data. To move it to a release on Felix 0.8, download `compose.yml` again, wipe
-the stack with `docker compose down --volumes` and start it. The recorded ticks
-are lost.
+#### From release 0.2.0 to the release on Felix 0.8
+
+This applies only to the arena release that moves to Felix 0.8. Release 0.2.0 runs
+Felix 0.7 with the control plane on Postgres, and Felix 0.8 cannot read its data.
+Wipe the stack before you start the new one. With your old `compose.yml` still in
+place, run:
+
+```bash
+docker compose down --volumes --remove-orphans
+```
+
+Then download `compose.yml` again and run `docker compose up --detach`. If you
+had already downloaded the new file, the same command removes the old Postgres
+container, and `docker volume rm felix-arena_postgres` removes its volume.
+
+You lose everything the stack kept: every recorded match, so no kill cam or replay
+of them, the control plane's record of arenas and players, the tokens and the
+certificate. `up` creates the arenas and players again from your settings.
 
 ### Renew the tokens
 

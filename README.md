@@ -72,7 +72,7 @@ match can continue after its broker
   earlier. The victim's page reads that range of the log and plays the last two
   seconds of it, with slow motion before the killing shot, then the explosion
   and who destroyed whom, while the live match carries on underneath. Every kill in the feed can be replayed, from this match or an
-  earlier one, until retention trims it.
+  earlier one, for as long as the log is kept.
 - **Lost ticks are read back.** A client whose delivery queue overflowed sees a
   jump in the log, reads the missing ticks from it and folds them in order, so
   no kill or score is missing. `play.html?...&lose=7` throws away every seventh

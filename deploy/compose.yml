@@ -41,7 +41,8 @@ services:
       FELIX_RAFT_BIND_ADDR: 0.0.0.0:8444
       FELIX_RAFT_DATA_DIR: /var/lib/felix/raft
       FELIX_RAFT_CLUSTER_ID: felix-arena
-      FELIX_RAFT_PEER_TOKEN: ${ARENA_RAFT_PEER_TOKEN:-arena-raft-peer}
+      # At least 32 characters, or the control plane does not start.
+      FELIX_RAFT_PEER_TOKEN: ${ARENA_RAFT_PEER_TOKEN:-arena-dev-raft-peer-token-change-me}
       # Read only when the data directory is empty; a restart rejoins.
       FELIX_RAFT_INITIAL_CLUSTER_STATE: new
       # The seed job creates the tenant through this. It is not published, so
